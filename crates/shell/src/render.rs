@@ -31,7 +31,7 @@ use std::time::{Duration, Instant};
 use windows::core::Result;
 use windows::Win32::System::WinRT::*;
 
-/// `what out.png [light] [contrast] [12h] [many] [en|pl|ru|…] [scale=1.5] [screen=1366x768] [scroll=300] [open=home] [set=status.seconds=true] [wall=picture.jpg] [accent=#rrggbb]`
+/// `what out.png [light] [contrast] [12h] [many] [estimated] [en|pl|ru|…] [scale=1.5] [screen=1366x768] [scroll=300] [open=home] [set=status.seconds=true] [wall=picture.jpg] [accent=#rrggbb]`
 /// With an accent the picture is used as it is, so that several views can be put back into one scene. `open`: what is to
 /// be open beside the whole bar, or what its pill tells.
 pub fn run(args: &[String]) -> Result<()> {
@@ -54,6 +54,9 @@ pub fn run(args: &[String]) -> Result<()> {
         }
         if has("many") {
             many(&mut st);
+        }
+        if has("estimated") {
+            estimated(&mut st);
         }
         for change in args.iter().filter_map(|a| a.strip_prefix("set=")) {
             match st.cfg.with(change) {
@@ -616,6 +619,14 @@ fn many(st: &mut State) {
         Plan { balance: Money::new(12.4, "USD"), ..plan("OpenRouter", "OpenRouter", vec![]) },
     ];
     st.cfg.ai.accounts = st.accounts.iter().map(|p| (p.id.clone(), Showing::Bar)).collect();
+}
+/// Nobody has told about Claude for a while, and tokens say the rest.
+fn estimated(st: &mut State) {
+    let p = &mut st.accounts[0];
+    p.seen -= 1080;
+    for (w, more) in p.windows.iter_mut().zip([5.0, 1.0]) {
+        (w.used, w.guessed, w.resets_guessed) = (w.used + more, Some(more), w.length < 86400);
+    }
 }
 /// Nothing is going on.
 fn quiet(st: &mut State) {
