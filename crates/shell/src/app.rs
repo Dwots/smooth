@@ -1353,9 +1353,10 @@ impl App {
         }
         if ACTIVATED.contains(&code) {
             self.activated();
-            // Nothing of ours goes above what has just taken the whole screen: a game may lose it again over that.
+            // Nothing of ours goes above what has just taken the whole screen: a game may lose it again over that. Nor above the
+            // picture a screenshot tool has put there, or what is open would be seen twice.
             let full = wins::fullscreen(wins::foreground());
-            for s in self.screens.iter().filter(|s| full != Some(s.m.id)) {
+            for s in self.screens.iter().filter(|s| full != Some(s.m.id) && !wins::hidden(s.input, s.m.id)) {
                 // A tray app's own popup must be free to appear over Quick settings.
                 if !self.tray_menu.as_ref().is_some_and(|menu| menu.input == s.input) {
                     s.raise();

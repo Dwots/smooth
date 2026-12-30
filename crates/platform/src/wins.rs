@@ -634,6 +634,16 @@ pub fn lies_over(h: isize, ours: isize) -> bool {
     let top = WINDOW_EX_STYLE(unsafe { GetWindowLongW(hwnd(h), GWL_EXSTYLE) } as u32).contains(WS_EX_TOPMOST);
     top && !stays(h) && above(h, ours) && !game_running()
 }
+/// Is there such a window over ours on this monitor? A screenshot tool has one for every monitor, and only one of them is in front.
+pub fn hidden(ours: isize, monitor: isize) -> bool {
+    over(ours).any(|h| fullscreen(h) == Some(monitor) && lies_over(h, ours))
+}
+/// The windows above this one, from the closest one up.
+fn over(h: isize) -> impl Iterator<Item = isize> {
+    let next = |w: &HWND| unsafe { GetWindow(*w, GW_HWNDPREV).ok() };
+    // The order can change while we walk through it.
+    std::iter::successors(next(&hwnd(h)), next).take(1000).map(id)
+}
 fn above(h: isize, other: isize) -> bool {
     let next = |w: &HWND| unsafe { GetWindow(*w, GW_HWNDNEXT).ok() };
     // The order can change while we walk through it.
@@ -1138,6 +1148,7 @@ mod tests {
         assert!(lies_over(shot, bar));
         assert!(!lies_over(bar, shot), "the bar would be seen in front of it");
         assert!(!lies_over(low, bar), "not above it by itself");
+        assert!(over(bar).any(|h| h == shot) && !over(bar).any(|h| h == low || h == bar));
         for h in [bar, shot, low] {
             let _ = unsafe { DestroyWindow(hwnd(h)) };
         }
